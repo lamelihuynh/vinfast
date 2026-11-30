@@ -60,9 +60,12 @@ $formatAttr = static function (array $def, $val): string {
 $imgUrl = ProductViewHelper::thumbUrl($product);
 $defaultVariant = $variants[0] ?? null;
 foreach ($variants as $v) {
-    if ($v['available'] > 0) {
+    if ($v['id'] === ($requestedVariantId ?? '')) {
         $defaultVariant = $v;
         break;
+    }
+    if (($defaultVariant['available'] ?? 0) < 1 && $v['available'] > 0) {
+        $defaultVariant = $v;
     }
 }
 $money = static fn(float $n): string => number_format($n, 0, ',', '.') . ' VND';
@@ -146,7 +149,7 @@ $productsJsVersion = AssetHelper::getVersion('public/js/frontend/products.js');
               <i class="fa-solid fa-cart-plus mr-1"></i> Thêm vào giỏ
             </button>
           </div>
-
+          <a href="<?= BASE_URL ?>cart" class="inline-block text-sm font-semibold text-vfNavy underline">Xem giỏ hàng</a>
         </form>
       </div>
     </div>
