@@ -219,13 +219,15 @@ class ProductController
             : false;
 
         if (!empty($product['is_accessory'])) {
+            $requestedVariantId = $_GET['variant'] ?? '';
             SEO::set($product['name'], 'Phụ kiện VinFast: ' . ($product['category_label'] ?? ''), 'vinfast, phụ kiện, ' . ($product['category_label'] ?? ''));
             View::render('frontend/products/accessory', [
-                'product'      => $product,
-                'category'     => Category::allById()[(int)$product['category_id']] ?? [],
-                'inventory'    => InventoryService::byProduct((string)$product['product_id']),
-                'related'      => Product::getByCategory((int)$product['category_id'], 1, 5),
-                'isWishlisted' => $isWishlisted,
+                'product'            => $product,
+                'category'           => Category::allById()[(int)$product['category_id']] ?? [],
+                'inventory'          => InventoryService::byProduct((string)$product['product_id']),
+                'related'            => Product::getByCategory((int)$product['category_id'], 1, 5),
+                'isWishlisted'       => $isWishlisted,
+                'requestedVariantId' => is_string($requestedVariantId) ? $requestedVariantId : '',
             ]);
             return;
         }

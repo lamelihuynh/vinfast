@@ -12,8 +12,14 @@ final class CartController
     public function add(): void
     {
         $id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT);
-        $this->mutate($id > 0 ? 'products/detail/' . $id : 'cart', static function (int $userId) use ($id): void {
-            CartService::add($userId, (string)$id, (string)($_POST['variant_id'] ?? ''), self::integer('quantity'));
+        $variantId = $_POST['variant_id'] ?? '';
+        $variantId = is_string($variantId) ? $variantId : '';
+        $returnTo = $id > 0 ? 'products/detail/' . $id : 'cart';
+        if ($id > 0 && $variantId !== '' && strlen($variantId) <= 256) {
+            $returnTo .= '?variant=' . rawurlencode($variantId);
+        }
+        $this->mutate($returnTo, static function (int $userId) use ($id, $variantId): void {
+            CartService::add($userId, (string)$id, $variantId, self::integer('quantity'));
         }, 'Đã thêm phụ kiện vào giỏ.');
     }
 
@@ -49,7 +55,6 @@ final class CartController
         try {
             $fn((int)Auth::id());
             $_SESSION['flash'] = $message;
-            $returnTo = 'cart';
         } catch (InvalidArgumentException | OutOfStockException $e) {
             $_SESSION['errors'] = [$e->getMessage()];
         } catch (Throwable $e) {
