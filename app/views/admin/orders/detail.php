@@ -57,7 +57,7 @@ $payMethodMap = [
 
 <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
     <div>
-        <h4 class="mb-1">Chi tiet don hang</h4>
+        <h4 class="mb-1">Chi tiết đơn hàng</h4>
         <div class="text-muted small"><?= htmlspecialchars($orderCode) ?></div>
     </div>
     <a class="btn btn-outline-secondary" href="<?= ADMIN_URL ?>orders">Quay lại danh sách</a>
@@ -195,7 +195,7 @@ $payMethodMap = [
 
                     <label for="status" class="form-label small text-muted">Cập nhật trạng thái</label>
                     <select id="status" name="status" class="form-select mb-3">
-                        <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>Cho xử lý</option>
+                        <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>Chờ xử lý</option>
                         <option value="confirmed" <?= $status === 'confirmed' ? 'selected' : '' ?>>Đã xác nhận</option>
                         <option value="done" <?= $status === 'done' ? 'selected' : '' ?>>Hoàn tất</option>
                         <option value="cancelled" <?= $status === 'cancelled' ? 'selected' : '' ?>>Đã hủy</option>
@@ -210,7 +210,7 @@ $payMethodMap = [
             <div class="card-body">
                 <h6 class="mb-3">Luồng xử lý hợp lệ</h6>
                 <ul class="mb-0 ps-3">
-                    <li>Cho xử lý -> Đã xác nhận hoặc Đã hủy</li>
+                    <li>Chờ xử lý -> Đã xác nhận hoặc Đã hủy</li>
                     <li>Đã xác nhận -> Hoàn tất hoặc Đã hủy</li>
                     <li>Hoàn tất, Đã hủy là trạng thái kết thúc</li>
                 </ul>

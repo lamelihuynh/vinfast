@@ -59,7 +59,10 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer flex-column align-items-stretch gap-2">
+                <a id="orderDetailStatusLink" href="<?= ADMIN_URL ?>orders" class="btn btn-outline-primary w-100">
+                    Cập nhật trạng thái đơn
+                </a>
                 <form id="orderDetailPaymentForm" method="post" action="<?= ADMIN_URL ?>orders/setpayment/0" class="d-flex gap-2 w-100">
                     <input type="hidden" name="_csrf" value="<?= Auth::csrfToken() ?>">
                     <input type="hidden" name="redirect" value="index">
@@ -146,12 +149,18 @@
                 paymentSelect.value = order.paymentStatusRaw || 'pending_verify';
             }
 
+            var orderId = Number(order.id || 0);
+
             var paymentForm = document.getElementById('orderDetailPaymentForm');
-            if (paymentForm) {
-                var paymentId = Number(order.id || 0);
-                if (paymentId > 0) {
-                    paymentForm.setAttribute('action', '<?= ADMIN_URL ?>orders/setpayment/' + paymentId);
-                }
+            if (paymentForm && orderId > 0) {
+                paymentForm.setAttribute('action', '<?= ADMIN_URL ?>orders/setpayment/' + orderId);
+            }
+
+            // Order status (pending -> confirmed -> done) is changed on the detail page.
+            var statusLink = document.getElementById('orderDetailStatusLink');
+            if (statusLink) {
+                statusLink.classList.toggle('d-none', orderId <= 0);
+                statusLink.setAttribute('href', '<?= ADMIN_URL ?>orders/detail/' + orderId);
             }
         });
     })();
