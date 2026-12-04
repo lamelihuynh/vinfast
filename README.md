@@ -1,177 +1,190 @@
-# VinFast Electric Vehicle Website 
+<div align="center">
 
-A full business website for VinFast
+# VinFast EV Store
 
-> **Chạy trên máy local:** cần Git + Docker Desktop, rồi `git clone` → `git checkout develop-hybrid` → `docker compose up -d --build` → mở http://localhost:8080. Chi tiết ở mục [Cài đặt và chạy trên máy local](#cài-đặt-và-chạy-trên-máy-local).
----
-## Cấu trúc thư mục
+**A full e-commerce website for VinFast electric cars and accessories, built on a hybrid PostgreSQL + MongoDB database.**
+PostgreSQL keeps orders, payments and stock correct with ACID transactions, while MongoDB stores a flexible product catalog where every category can define its own attributes.
 
-```
-vinfast/
-├── index.php                    Entry cho khách (route công khai)
-├── admin.php                    Entry cho admin, chặn bằng Auth::requireAdmin()
-├── .htaccess                    /admin/* → admin.php, còn lại → index.php
-├── Dockerfile                   Image PHP 8.2 + Apache + pdo_pgsql + mongodb
-├── docker-compose.yml           postgres, mongo, mongo-init, seed, app
-├── docker-compose.bench.yml     k6 + cấu hình PostgreSQL cho benchmark
-├── composer.json                mongodb/mongodb
-├── .env.example                 Mẫu biến môi trường (copy thành .env)
-│
-├── config/
-│   ├── bootstrap.php            Nạp hằng số, autoload, helper, session cho cả 2 entry
-│   ├── database.php             Thông số kết nối PostgreSQL + MongoDB
-│   └── locations.php            Danh sách tỉnh/showroom
-│
-├── app/
-│   ├── core/
-│   │   ├── Db.php               Db::pg() (PDO), Db::mongo(), Db::transaction()
-│   │   └── Exceptions.php       OutOfStockException, …
-│   ├── services/
-│   │   └── InventoryService.php Tồn kho theo variant (stock / reserved)
-│   ├── models/                  Model tĩnh, dùng chung frontend + admin
-│   │   ├── Product.php  Category.php           MongoDB (products, categories)
-│   │   ├── ActivityLog.php                     MongoDB (userActivityLogs)
-│   │   ├── User.php  Order.php  TestDrive.php  PostgreSQL
-│   │   ├── News.php  Comment.php  Contact.php  PostgreSQL
-│   │   ├── Faq.php  FaqTopic.php  SiteSetting.php
-│   │   └── AboutAward.php  PageAsset.php       Nội dung trang About / website
-│   ├── controllers/
-│   │   ├── frontend/            Home, About, Faq, Contact, Product, Order, News,
-│   │   │                        Comment, Auth, User
-│   │   └── admin/               Dashboard, Product, Order, User, News, Comment,
-│   │                            Contact, Faq, FaqTopic, PageContent, Settings
-│   ├── helpers/                 Auth, Validator, Upload, Pagination, SEO, View,
-│   │                            AssetHelper, ImageHelper, ProductViewHelper,
-│   │                            CheckoutViewHelper
-│   └── views/
-│       ├── frontend/            layouts, partials, home, about, faq, contact,
-│       │                        products, order, news, auth, user
-│       └── admin/               layouts, partials, dashboard, products, orders,
-│                                users, news, comments, contacts, faq, faq-topic,
-│                                pages, settings
-│
-├── public/
-│   ├── css/  js/                frontend/ và admin/
-│   ├── libs/srtdash/            Template trang admin
-│   └── images/
-│       ├── products/            Ảnh xe
-│       ├── accessories/         Ảnh phụ kiện (pin-sac, thoi-trang, phu-kien-xe)
-│       ├── banners/  news/  logo/  avatars/
-│       └── uploads/             File upload lúc chạy (không commit)
-│
-├── database/
-│   ├── postgres/                DDL: 001_schema, 002_indexes, 004_coupons
-│   ├── mongo/                   001_collections (validator), 002_indexes
-│   ├── docker/mongo-init.sh     Khởi tạo replica set rs0 + chạy script mongo/
-│   ├── seed/                    seed.php, generate.php, accessories.php,
-│   │                            legacy_content.php, legacy_data.json
-│   └── *.sql                    Bản MySQL cũ, chỉ để tham khảo
-│
-├── bench/                       Kịch bản benchmark từng topic (t1 … t5), results/
-│
-└── docs/
-    ├── hybrid-db-plan.html      Kế hoạch chuyển sang PostgreSQL + MongoDB
-    ├── topics/                  Task từng topic: t1-storage, t2-indexing, t3-query,
-    │                            t4-transaction, t5-concurrency
-    └── flowcharts/
-```
+[![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![k6](https://img.shields.io/badge/Benchmarks-k6-7D64FF?logo=k6&logoColor=white)](https://k6.io/)
+
+![Home page](docs/screenshots/home.png)
+
+</div>
 
 ---
 
-## Cài đặt và chạy trên máy local
+## Screenshots
 
-App chạy hoàn toàn trong Docker: PHP 8.2 + Apache, PostgreSQL 16, MongoDB 7. **Không cần cài PHP, MySQL, PostgreSQL hay MongoDB** trên máy.
+| Product catalog | Product detail |
+|---|---|
+| ![Product catalog with filters](docs/screenshots/products.png) | ![Product detail with color picker](docs/screenshots/product-detail.png) |
+| **3-step deposit checkout** | **Customer order history** |
+| ![Checkout step 1](docs/screenshots/checkout.png) | ![Order history](docs/screenshots/order-history.png) |
+| **Admin dashboard** | **Admin order management** |
+| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Admin order management](docs/screenshots/admin-orders.png) |
 
-### 1. Cần có
+---
+
+## Features
+
+**For customers**
+- Browse cars, motorbikes and accessories with search, category, price filters and sorting.
+- Product pages with variants, exterior colors, specifications and reviews.
+- Place a car deposit in 3 steps: configuration, contact details, payment.
+- Shopping cart for accessories, with coupon codes.
+- Wishlist, product reviews and test-drive booking.
+- Order history and order detail. Customers can only open their own orders.
+- News, FAQ, contact form and an About page.
+
+**For administrators** (`/admin`)
+- Dashboard: summary cards, 6-month order trend, top products, most searched keywords and most viewed products.
+- Order management: search, filter by status and date, confirm payment, and move orders through *pending → confirmed → done* or *cancelled*.
+- Product and category management. Categories define their own dynamic attributes, and stock is tracked per variant.
+- Users, coupons, news, comments, contacts, FAQ, page content and site settings.
+
+**Under the hood**
+- **Polyglot persistence.** PostgreSQL holds users, orders, carts, stock, coupons and reviews. MongoDB holds categories, products (with embedded variants and colors) and user activity logs.
+- **Cross-database consistency without 2PC.** PostgreSQL commits first, order lines keep a snapshot of name and price, and MongoDB is updated afterwards with a reconcile script.
+- **Concurrency-safe stock.** Inventory rows carry `stock`, `reserved` and `version`, so two buyers cannot take the last unit.
+- **Benchmarks.** Scripts in [`bench/`](bench/) measure storage, indexing, query plans, transactions and concurrency on 10k–100k generated records.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Server-rendered PHP views, Tailwind CSS, Bootstrap 5, vanilla JavaScript (Fetch API with CSRF tokens) |
+| Backend | PHP 8.2 on Apache, MVC with a service layer, `pdo_pgsql` prepared statements |
+| Databases | PostgreSQL 16 (transactional core, 23 tables) and MongoDB 7 replica set `rs0` (catalog and analytics) |
+| Libraries | [`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library) 2.1 via Composer |
+| Admin UI | Srtdash template |
+| DevOps | Docker, Docker Compose |
+| Benchmarking | Grafana k6, PostgreSQL `EXPLAIN ANALYZE`, MongoDB `explain("executionStats")` |
+
+---
+
+## Getting Started
+
+Everything runs in Docker. You do **not** need PHP, PostgreSQL or MongoDB installed on your machine.
+
+### Prerequisites
+
 - [Git](https://git-scm.com/downloads)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows: bật WSL 2 backend khi cài). Mở Docker Desktop và chờ trạng thái *Engine running* trước khi chạy lệnh.
-- Khoảng 3 GB dung lượng trống cho image và dữ liệu.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/). On Windows, enable the WSL 2 backend. Start Docker Desktop and wait until it shows *Engine running*.
+- About 3 GB of free disk space.
 
-### 2. Clone và chạy
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/lamelihuynh/vinfast.git
 cd vinfast
 git checkout develop-hybrid
+```
+
+### 2. Configure the environment (optional)
+
+The defaults work out of the box. Create a `.env` file only if a port is already taken on your machine:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `APP_PORT` | `8080` | Website port on your machine |
+| `PG_HOST_PORT` | `5433` | PostgreSQL port on your machine |
+| `MONGO_HOST_PORT` | `27018` | MongoDB port on your machine |
+| `SEARCH_MODE` | `regex` | Product search on MongoDB: `regex` or `text` |
+
+### 3. Build and start
+
+```bash
 docker compose up -d --build
 ```
 
-Lần đầu mất khoảng 3–5 phút (tải image, cài extension PHP, composer). Lệnh tự làm theo thứ tự:
+The first run takes about 3–5 minutes. Compose starts the services in order:
 
-1. `postgres`, `mongo` khởi động; `mongo` tự khởi tạo replica set `rs0` (cần cho transaction).
-2. `mongo-init` tạo collection, validator, index (`database/mongo/*.js`).
-3. `seed` tạo schema PostgreSQL (`database/postgres/*.sql`) và nạp dữ liệu mẫu. Chỉ chạy khi DB còn trống, nên các lần `up` sau không ghi đè dữ liệu.
-4. `app` chạy website.
+1. `postgres` and `mongo` start, and `mongo` initialises the replica set `rs0` (needed for transactions).
+2. `mongo-init` creates collections, validators and indexes from `database/mongo/`.
+3. `seed` creates the PostgreSQL schema from `database/postgres/` and loads sample data. It only runs on an empty database, so later restarts keep your data.
+4. `app` serves the website.
 
-Kiểm tra: `docker compose ps` — `postgres`, `mongo`, `app` ở trạng thái *running/healthy*; `mongo-init`, `seed` ở trạng thái *exited (0)*.
+Check that everything is up with `docker compose ps`: `postgres`, `mongo` and `app` should be *running/healthy*, and `mongo-init` and `seed` should be *exited (0)*.
 
-| | Địa chỉ |
+### 4. Open the app
+
+| | URL |
 |---|---|
 | Website | http://localhost:8080 |
-| Admin | http://localhost:8080/admin/dashboard |
+| Admin panel | http://localhost:8080/admin/dashboard |
 
-**Tài khoản test** (chỉ dùng local, tạo bởi `database/seed/seed.php`):
+Test accounts created by `database/seed/seed.php` (local use only):
 
-| Email | Mật khẩu | Vai trò |
+| Email | Password | Role |
 |---|---|---|
-| `admin@vinfast.vn` | `Admin@123` | admin |
-| `member@vinfast.vn` | `Member@123` | member |
+| `admin@vinfast.vn` | `Admin@123` | Admin |
+| `member@vinfast.vn` | `Member@123` | Customer |
 
-### 3. Dữ liệu mẫu có sẵn
-- 16 xe (2 danh mục) và 44 phụ kiện (Pin & Sạc, Thời trang, Phụ kiện xe) lấy từ shop.vinfastauto.com: tên, giá, mã SKU, thông số và ảnh thật (xem đầu file `database/seed/accessories.php`). Tồn kho là số sinh ngẫu nhiên.
-- Tin tức, FAQ, trang Giới thiệu, cài đặt website, liên hệ, lái thử: lấy từ DB production cũ (`database/seed/legacy_data.json`; tài khoản người dùng thật đã được loại bỏ).
-- 3 đơn đặt cọc mẫu của `member@vinfast.vn`.
+The seed includes 16 cars, 44 accessories, news, FAQ, page content and a few sample orders. For large benchmark datasets (10k / 100k products, orders, reviews and logs), see [`database/seed/README.md`](database/seed/README.md) and [`bench/README.md`](bench/README.md).
 
-Dữ liệu lớn cho benchmark (10k / 100k sản phẩm, đơn hàng, review, log…): xem [database/seed/README.md](database/seed/README.md) và [bench/README.md](bench/README.md).
+### Everyday commands
 
-### 4. Làm việc hằng ngày
-
-| Việc | Lệnh |
+| Task | Command |
 |---|---|
-| Bật / tắt | `docker compose up -d` / `docker compose stop` |
-| Sửa code PHP, view, JS, CSS | Lưu file rồi tải lại trang (thư mục project được mount vào container) |
-| Sửa `Dockerfile` hoặc `composer.json` | `docker compose up -d --build` |
-| Xem log PHP / Apache | `docker compose logs -f app` |
-| Reset dữ liệu về seed ban đầu | `docker compose run --rm seed php database/seed/seed.php --force` |
-| Xóa sạch mọi thứ (cả volume DB) | `docker compose down -v` |
-| Chạy lệnh PHP trong container | `docker compose exec app php -v` |
-| Mở psql | `docker compose exec postgres psql -U vinfast` |
-| Mở mongosh | `docker compose exec mongo mongosh vinfast` |
+| Start / stop | `docker compose up -d` / `docker compose stop` |
+| Follow PHP and Apache logs | `docker compose logs -f app` |
+| Rebuild after changing `Dockerfile` or `composer.json` | `docker compose up -d --build` |
+| Reset data to the initial seed | `docker compose run --rm seed php database/seed/seed.php --force` |
+| Remove everything, including database volumes | `docker compose down -v` |
+| Open `psql` | `docker compose exec postgres psql -U vinfast` |
+| Open `mongosh` | `docker compose exec mongo mongosh vinfast` |
 
-Kết nối DB bằng công cụ trên máy (DBeaver, pgAdmin, Compass…):
+Code changes to PHP, views, JS and CSS show up on page reload, because the project folder is mounted into the container.
 
-| | Kết nối |
+To connect with a desktop client (DBeaver, pgAdmin, Compass):
+
+| Database | Connection |
 |---|---|
-| PostgreSQL | host `localhost`, port `5433`, db `vinfast`, user `vinfast`, password `vinfast` |
-| MongoDB | `mongodb://localhost:27018/?directConnection=true`, db `vinfast` |
+| PostgreSQL | host `localhost`, port `5433`, database `vinfast`, user `vinfast`, password `vinfast` |
+| MongoDB | `mongodb://localhost:27018/?directConnection=true`, database `vinfast` |
 
-### 5. Lỗi thường gặp
+### Troubleshooting
 
-| Hiện tượng | Cách xử lý |
+| Problem | Fix |
 |---|---|
-| `Bind for 0.0.0.0:8080 failed: port is already allocated` (hoặc 5433, 27018) | Copy `.env.example` thành `.env`, đổi `APP_PORT` / `PG_HOST_PORT` / `MONGO_HOST_PORT`, rồi `docker compose up -d` |
-| `seed` hoặc `mongo-init` báo lỗi, `app` không lên | `docker compose logs seed mongo-init` để xem lỗi; sửa xong chạy `docker compose up -d` lại |
-| `mongo` không healthy | Chờ thêm 30 giây (lần đầu khởi tạo replica set). Vẫn lỗi: `docker compose down -v` rồi `up` lại |
-| `bash\r: not found` / `$'\r': command not found` | File `.sh` bị đổi sang CRLF. Repo đã có `.gitattributes`; chạy `git rm --cached -r . && git reset --hard` để checkout lại đúng LF |
-| Trang trắng hoặc lỗi 500 | `docker compose logs app` |
-| Sau khi pull code mới có thay đổi schema (`database/postgres`, `database/mongo`) | `docker compose run --rm mongo-init` rồi reset dữ liệu bằng lệnh `seed ... --force` |
+| `port is already allocated` (8080, 5433 or 27018) | Create `.env` from `.env.example`, change the port, then run `docker compose up -d` |
+| `seed` or `mongo-init` fails and `app` does not start | Run `docker compose logs seed mongo-init`, fix the error, then `docker compose up -d` again |
+| `mongo` is not healthy | Wait about 30 seconds on first start. If it still fails, run `docker compose down -v` and start again |
+| `bash\r: not found` | A `.sh` file was converted to CRLF. Run `git rm --cached -r . && git reset --hard` to check it out with LF again |
+| Blank page or HTTP 500 | Run `docker compose logs app` |
+| Schema changed after a pull | Run `docker compose run --rm mongo-init`, then reset data with the `seed ... --force` command |
 
-### 6. Cấu trúc liên quan đến DB
+---
+
+## Project Structure
 
 ```
-docker-compose.yml          postgres, mongo, mongo-init, seed, app
-docker-compose.bench.yml    k6 + cấu hình PostgreSQL cho benchmark
-app/core/Db.php             Db::pg() (PDO), Db::mongo(), Db::transaction()
-app/services/               InventoryService (tồn kho, hợp đồng T4↔T5) …
-database/postgres/          DDL: 001_schema, 002_indexes, 004_coupons
-database/mongo/             001_collections (validator), 002_indexes
-database/seed/              seed.php, generate.php, legacy_data.json, accessories.php
-bench/                      benchmark từng topic (t1 … t5)
-docs/                       kế hoạch hybrid DB và task từng topic
+vinfast/
+├── index.php, admin.php     Entry points for the storefront and the admin panel
+├── app/
+│   ├── controllers/         frontend/ and admin/ controllers
+│   ├── services/            Transactions and cross-database aggregation
+│   ├── models/              PostgreSQL and MongoDB models
+│   ├── helpers/             Auth, validation, views, images, pagination
+│   └── views/               Server-rendered templates
+├── config/                  Bootstrap, database settings
+├── database/
+│   ├── postgres/            DDL and indexes
+│   ├── mongo/               Collections, validators and indexes
+│   └── seed/                Seed and data generator scripts
+├── bench/                   Benchmarks per topic (t1–t5)
+├── docs/                    Hybrid database plan, topic notes, screenshots
+└── public/                  CSS, JS, images, admin template
 ```
-
-- PostgreSQL: người dùng, đơn hàng, giỏ, wishlist, tồn kho, coupon, review, nội dung website.
-- MongoDB: `categories` (có `kind` = `vehicle` | `accessory`, thuộc tính động), `products` (phiên bản, màu, 5 review mới nhất), `userActivityLogs`.
-- `product_id` / `variant_id` bên PostgreSQL tham chiếu logic (không FK) sang `products.productID` / `variants.variantId` bên Mongo; đơn hàng lưu snapshot tên và giá.
-
-> Cách cài cũ bằng XAMPP + MySQL (`database/schema.sql`, `products.sql`) **không còn dùng** cho nhánh này. Các file đó chỉ giữ lại để tham khảo.
