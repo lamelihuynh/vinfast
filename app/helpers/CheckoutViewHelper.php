@@ -303,7 +303,6 @@ class CheckoutViewHelper
             'images',
             'rawExteriorColors',
             'rawInteriorColors',
-            'rawVariants',
             'variantChoices',
             'colorChoices',
             'interiorChoices',

@@ -16,51 +16,17 @@ if ($categoryText === '') {
   $categoryText = 'VinFast';
 }
 
-$powerText = (string)($specs['power'] ?? ($specs['motor_power'] ?? ($specs['max_power'] ?? 'N/A')));
-if ($powerText === '') {
-  $powerText = 'N/A';
-}
-
-// Mặt sau thẻ: xe dùng 4 thông số cố định; phụ kiện lấy theo thuộc tính động của category
+// Phụ kiện: badge góc ảnh hiện số phiên bản thay cho quãng đường
 $isAccessory = !empty($p['is_accessory']);
 $priceText = number_format((float)($p['price'] ?? 0), 0, ',', '.') . ' VND';
 if ($isAccessory) {
   $categoryText = (string)($p['category_label'] ?? 'Phụ kiện');
   $variantCount = count(array_filter((array)($p['variants'] ?? []), static fn($v) => !empty($v['isActive'])));
   $rangeText = $variantCount > 1 ? $variantCount . ' phiên bản' : 'Phụ kiện';
-  $cardStats = [];
-  $catDef = Category::allById()[(int)($p['category_id'] ?? 0)] ?? [];
-  foreach ((array)($catDef['dynamic_attributes'] ?? []) as $def) {
-    if (count($cardStats) >= 3 || ($def['type'] ?? '') === 'text') {
-      continue;
-    }
-    $val = $specs[$def['key'] ?? ''] ?? null;
-    if ($val === null || $val === '' || $val === []) {
-      continue;
-    }
-    if (is_array($val)) {
-      $val = count($val) > 3 ? implode(', ', array_slice($val, 0, 3)) . '…' : implode(', ', $val);
-    } elseif (is_bool($val)) {
-      $val = $val ? 'Có' : 'Không';
-    } else {
-      $val = trim($val . ' ' . ($def['unit'] ?? ''));
-    }
-    $cardStats[] = ['•', (string)($def['label'] ?? ''), (string)$val];
-  }
-  $cardStats[] = ['₫', 'Giá từ', $priceText];
-} else {
-  $cardStats = [
-    ['⚡', 'Công suất', $powerText],
-    ['🔋', 'Phạm vi', $rangeText],
-    ['₫', 'Giá từ', $priceText],
-    ['✓', 'Vận tốc tối đa', (string)($specs['max_speed'] ?? 'N/A')],
-  ];
 }
 ?>
-<div class="flip-card bg-transparent reveal-on-scroll <?= $delayClass ?? '' ?>" tabindex="0">
-  <div class="flip-card-inner">
-    <!-- FRONT -->
-    <div class="flip-card-face card-front bg-white rounded-md border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 group">
+<div class="reveal-on-scroll <?= $delayClass ?? '' ?>">
+    <div class="relative h-full bg-white rounded-md border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 group">
       <?php if ($productIdStr !== ''): ?>
         <button
           type="button"
@@ -97,47 +63,4 @@ if ($isAccessory) {
         </div>
       </a>
     </div>
-
-    <!-- BACK -->
-    <div class="flip-card-face flip-card-back bg-[#1a2240] rounded-md overflow-hidden flex flex-col p-4 text-white">
-      <div class="mb-3">
-        <p class="text-[#c8a22e] mb-0.5 text-[10px] font-bold tracking-wider"><?= htmlspecialchars(strtoupper($categoryText)) ?></p>
-        <?php
-        $backName = (string)($p['name'] ?? '');
-        if (function_exists('mb_strlen')) {
-          $displayBackName = mb_strlen($backName, 'UTF-8') > 48 ? mb_substr($backName, 0, 48, 'UTF-8') . '...' : $backName;
-        } else {
-          $displayBackName = strlen($backName) > 48 ? substr($backName, 0, 48) . '...' : $backName;
-        }
-        ?>
-        <p class="text-[15px] font-extrabold" title="<?= htmlspecialchars($backName) ?>" style="max-width:100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= htmlspecialchars($displayBackName) ?></p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 mb-3 flex-1">
-        <?php foreach ($cardStats as [$statIcon, $statLabel, $statValue]): ?>
-        <div class="bg-white/10 rounded-lg p-2">
-          <div class="flex items-center gap-1 text-white/60 mb-0.5"><span class="text-[11px]"><?= $statIcon ?></span><span class="text-[9px]"><?= htmlspecialchars($statLabel) ?></span></div>
-          <p class="text-[11px] font-bold" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="<?= htmlspecialchars($statValue) ?>"><?= htmlspecialchars($statValue) ?></p>
-        </div>
-        <?php endforeach; ?>
-      </div>
-
-
-      <div class="flex gap-2">
-        <a href="<?= BASE_URL ?>products/detail/<?= (int)($p['id'] ?? 0) ?>" class="flex-1 flex items-center justify-center gap-1 bg-[#1464F4] text-white rounded-lg py-2 hover:bg-[#0d4ec9] transition text-[11px] font-bold">Xem chi tiết</a>
-        <?php if ($productIdStr !== ''): ?>
-          <button
-            type="button"
-            class="vf-wishlist-btn inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20 transition<?= $isWishlisted ? ' is-active' : '' ?>"
-            data-wishlist-product="<?= htmlspecialchars($productIdStr) ?>"
-            data-wishlist-variant=""
-            data-wishlist-url="<?= BASE_URL ?>wishlist/toggle"
-            aria-pressed="<?= $isWishlisted ? 'true' : 'false' ?>"
-            aria-label="<?= $isWishlisted ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích' ?>">
-            <i data-heart-icon class="<?= $isWishlisted ? 'fa-solid' : 'fa-regular' ?> fa-heart text-sm"></i>
-          </button>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
 </div>
